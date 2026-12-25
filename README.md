@@ -15,12 +15,9 @@ Claude Code plugin marketplace for framework-agnostic AI coding agent discipline
 
 ## Plugins
 
-Two plugins. The skills (`agent`) and the enforcement hooks (`hooks`) install separately, so enforcement is opt-in.
-
 | Plugin | Contents | What it does |
 | --- | --- | --- |
 | [agent](plugins/agent/) | 17 skills | Research, planning, self-checks, completion verification, git/CI workflow, package-manager and security rules. Skills/guidance only, no global side effects. Requires the `superpowers` plugin. |
-| [hooks](plugins/hooks/) | 7 hooks | Optional enforcement: no-bash (route Bash file-read/search to dedicated tools), no-absolute-paths, force-plan-mode, auto-formatter, no-honest (stop the agent vouching with `honest` instead of showing evidence), no-idle-wait (keep working while background tasks run), no-tmp (no scratch files in the temp dir), plus a SessionStart `discipline` directive. Install to opt into enforcement. Requires `agent`. |
 
 ## Installation
 
@@ -44,18 +41,10 @@ For local development/testing:
 /plugin install superpowers
 ```
 
-### 3. Install the plugin(s)
-
-The skills:
+### 3. Install the plugin
 
 ```
 /plugin install agent
-```
-
-Optional — the enforcement hooks (Bash-tool blocking, plan-mode forcing, auto-format, Stop-event nudges, discipline directive). **These are global**: once installed they fire in every project on the machine. **All run on Node and work cross-OS** (native Windows included — a plugin shell hook can't, [#18610](https://github.com/anthropics/claude-code/issues/18610)). Every hook except the auto-formatter needs only the Node standard library; the auto-formatter (`fix-formatting.mjs`) shells out to `npx prettier` / `markdownlint-cli2` (npx ships with Node, which fetches them on demand). Install only if you want enforcement:
-
-```
-/plugin install hooks
 ```
 
 ### Other agents (Codex, Cursor, and more)
@@ -66,7 +55,7 @@ The skills are [Agent Skills](https://agentskills.io) (`SKILL.md` folders), so t
 npx skills add fubits1/ronin-skills
 ```
 
-This installs the skills only. The hooks are Claude Code plugins and need the marketplace install above. The skills refer to each other by their plugin names (`agent:before-you-act`), which other agents have to resolve to the bare skill names.
+The skills refer to each other by their plugin names (`agent:before-you-act`), which other agents have to resolve to the bare skill names.
 
 ## Updating
 
@@ -77,7 +66,7 @@ To get the latest version:
 /reload-plugins
 ```
 
-This re-fetches the catalog and updates **all installed plugins** from this marketplace (e.g. `agent`, `hooks`) to the latest release. Run `/reload-plugins` afterward to apply changes without a restart.
+This re-fetches the catalog and updates **all installed plugins** from this marketplace to the latest release. Run `/reload-plugins` afterward to apply changes without a restart.
 
 To update automatically at startup instead, enable auto-update once: open `/plugin`, go to the **Marketplaces** tab, select `ronin-skills`, and choose **Enable auto-update** (off by default for third-party marketplaces). Claude Code then prompts you to run `/reload-plugins` whenever it pulls a new version.
 
@@ -103,52 +92,6 @@ OpenCode's config supports a `skills.paths` array (*"Additional paths to skill f
 Pure config, no filesystem changes. The cache path is version-pinned, so bump `<version>` after `/plugin marketplace update ronin-skills`. `~/`-prefixed and project-relative paths are accepted too. The key is schema-valid (present in [`opencode.ai/config.json`](https://opencode.ai/config.json) under `skills.paths`) and implemented in the loader ([`skill/index.ts`](https://github.com/sst/opencode/blob/dev/packages/opencode/src/skill/index.ts)) even though the prose [config docs](https://opencode.ai/docs/config/) don't list it yet (feature request [#14370](https://github.com/sst/opencode/issues/14370), closed).
 
 This loads the skills **in addition** to anything in `~/.claude/skills/`. On a duplicate name OpenCode keeps the last one scanned, so a ronin skill shadows a same-named personal one (e.g. `ci`).
-
-## Hooks
-
-The optional **`hooks`** plugin (`/plugin install hooks`) ships 7 enforcement hooks (plus a SessionStart directive) that back the `agent` skills. They are global once installed, and require the `agent` plugin (the SessionStart, plan-mode, and no-honest hooks reference `agent` skills):
-
-| Hook | Trigger | What it does |
-| --- | --- | --- |
-| `no-bash.mjs` | PreToolUse (Bash) | Hard-blocks Bash file-read/search tools (`grep`/`egrep`/`fgrep`/`rg`/`cat`/`head`/`tail`/`find`/`awk`/`wc`/`perl`, `sed -n` reads), `cat > file` heredocs, and mutating git, plus their shell-out bypass vectors, checking each segment of compound commands so nothing rides along. Also blocks gratuitous command chaining (`&&`/`\|\|`/`;`), forcing one command per call. Routes the agent to dedicated tools (fff MCP, Grep / Read / Glob / Write, jq). Zero-dependency cross-OS Node (Windows included — see [#18610](https://github.com/anthropics/claude-code/issues/18610)). Rationale + sources: [no-bash.md](plugins/hooks/hooks/no-bash.md). |
-| `force-plan-mode.mjs` | UserPromptSubmit | Detects `/plan`, "make a plan", etc. — injects a directive forcing `EnterPlanMode` as the next tool call. Zero-dependency cross-OS Node. |
-| `no-absolute-paths.mjs` | PreToolUse (Bash) | Blocks Bash calls that prepend the project-root absolute path (or `~`-form / `$HOME`-form) to commands. Keeps `permissions.allow` clean. Zero-dependency cross-OS Node. |
-| `fix-formatting.mjs` | PostToolUse (Write\|Edit) | Auto-formats edited files via Prettier (non-Markdown) or markdownlint (`.md`). Silent on success. Cross-OS Node; spawns `npx`. |
-| `no-honest.mjs` | Stop | Non-blocking nudge: if any message this turn says `honest` or `honestly` (the agent vouching for its own truthfulness instead of showing proof), injects `additionalContext` to show evidence next time. Advisory — the enforceable rule lives in `agent:discipline`; `decision:block` is avoided (it crashes Opus 4.x thinking sessions → 400). Zero-dependency Node; bounded read, flat ~28 ms; loop-guarded. Rationale + research: [no-honest.md](plugins/hooks/hooks/no-honest.md). |
-| `no-idle-wait.mjs` | Stop | If the Stop input lists `background_tasks` with status `running`, returns `additionalContext`, which continues the turn once: take the next independent task instead of ending the turn idle (backs the `agent:discipline` background-work rule). Silent when nothing runs; loop-guarded by `stop_hook_active`. Zero-dependency Node. |
-| `no-tmp.mjs` | PreToolUse (Bash\|Write\|Edit\|NotebookEdit) | Blocks scratch work in the temp directory: Bash commands that name `/tmp`, `/private/tmp`, `/var/tmp`, `$TMPDIR`, `$TEMP`, `$TMP`, `%TEMP%`, `%TMP%` or the OS temp dir, and Write/Edit/NotebookEdit paths inside a temp dir. Files there are out of the user's sight; the message tells the agent to use a folder the user can browse, or ask where. The Read tool stays allowed. Also blocks Claude Code's [session scratchpad](https://code.claude.com/docs/en/claude-directory#session-scratchpad-directory), which lives under the temp dir; set `CLAUDE_CODE_TMPDIR` to a visible folder to move it out. Zero-dependency Node. |
-
-A `SessionStart` hook (`session-start.mjs`, Node) also injects a mandatory directive to invoke the `discipline` skill at the start of every session.
-
-## Migration: all enforcement hooks are now cross-OS Node
-
-The remaining shell hooks — `force-plan-mode`, `no-absolute-paths`, `fix-formatting`, and the inline `SessionStart` directive — are ported from Bash to zero-dependency Node (`*.mjs`), joining `no-bash` and `no-honest`. Plugin **shell** hooks don't run on native Windows ([#18610](https://github.com/anthropics/claude-code/issues/18610)), so the whole `hooks` plugin is now cross-OS with **no `bash`/`jq` runtime dependency** (the auto-formatter still spawns `npx prettier` / `markdownlint-cli2`, which ship with Node). **Behavior is unchanged.** Update with `/plugin marketplace update ronin-skills` + `/reload-plugins`.
-
-## Migration: the `nogrep` hook + skill are renamed to `no-bash`
-
-The Bash-discipline hook and its paired skill, previously **`nogrep`**, are now **`no-bash`** — the name reflects that they cover all of Bash `cat`/`grep`/`find`/`sed`/`awk`/`wc`, mutating git, and command chaining, not just `grep`.
-
-- **Hook:** the PreToolUse(Bash) hook is now `no-bash.mjs` (was `nogrep.mjs`). It has been zero-dependency cross-OS Node since 0.4.x, when it was ported from the original `nogrep.sh` bash script — plugin **shell** hooks don't run on native Windows ([#18610](https://github.com/anthropics/claude-code/issues/18610)), and it no longer needs `jq` at runtime.
-- **Skill:** the skill is now `agent:no-bash`, invoked `/no-bash` (was `agent:nogrep` / `/nogrep`).
-- **Behavior is unchanged** — same blocks, same `reason=` tags. (This release also fixes false positives on read-only git inspection — `git stash list`, `git tag -l`, `git config --get`, `git clean -n`, `git apply --check` — and on multi-line quoted arguments / line-continuations / heredocs.)
-
-Update with `/plugin marketplace update ronin-skills` + `/reload-plugins`. Design rationale: [hooks/no-bash.md](plugins/hooks/hooks/no-bash.md).
-
-## Migration (0.2.x to 0.3.0)
-
-**Breaking change: the hooks moved out of the `agent` plugin into a new `hooks` plugin.**
-
-Before 0.3.0, installing `agent` also installed the 4 enforcement hooks. As of 0.3.0, `agent` is **skills only** and the hooks ship in a separate, optional `hooks` plugin.
-
-If you had enforcement via `agent`, then after `/plugin marketplace update ronin-skills` the hooks **stop firing** — `no-bash`, `no-absolute-paths`, `force-plan-mode`, the auto-formatter, and the SessionStart `discipline` directive all go silent. To keep enforcement, install the new plugin:
-
-```
-/plugin marketplace update ronin-skills
-/plugin install hooks
-/reload-plugins
-```
-
-If you preferred the hooks NOT firing globally, do nothing: updating `agent` alone now gives you the skills with no global side effects, which is the new default.
 
 ## Namespace and how it relates to other marketplaces
 

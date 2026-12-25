@@ -2,8 +2,6 @@
 
 Claude Code plugin for framework-agnostic AI coding agent discipline. Seventeen skills covering research rigor, pre-action safety checks, structured planning, completion verification, external verification of handed-over work, day-to-day execution discipline (git safety, dev-server lifecycle, command obedience, correction-taking, supply-chain checks, CI workflow), communication discipline, and a meta-skill for syncing skill collections.
 
-> The matching enforcement hooks ship separately in the optional `hooks` plugin.
-
 Not frontend-specific, not Svelte-specific. Works with any codebase.
 
 Part of the [ronin-skills](https://github.com/fubits1/ronin-skills) marketplace.
@@ -21,7 +19,7 @@ Part of the [ronin-skills](https://github.com/fubits1/ronin-skills) marketplace.
 | `dev-server` | Background-process lifecycle — never start the user's server, kill cleanups, port safety |
 | `discipline` | Communication and scope discipline — interaction rules, rejection handling, scope-stays-fixed |
 | `git` | Git safety — `git mv` for renames, no `stash`, no destructive resets, no deletion of dirty files |
-| `no-bash` | Use fff MCP / Grep / Read / Glob instead of Bash for file search/read (enforced by the `no-bash.mjs` hook in the optional `hooks` plugin) |
+| `no-bash` | Use fff MCP / Grep / Read / Glob instead of Bash for file search/read |
 | `obey` | Run user-given commands verbatim — no decomposition, no "equivalent" substitutions |
 | `do-your-job` | When the user corrects you, hands a diagnosis, or gives a decide/act directive, carry it out first — no re-explaining, no cleverer substitute, no bouncing the finished verdict back; stop after repeated failed fixes |
 | `pnpm` | Always pnpm (never npm/npx), socket checks before install, official migration CLIs |
@@ -29,10 +27,6 @@ Part of the [ronin-skills](https://github.com/fubits1/ronin-skills) marketplace.
 | `tea` | "Coffee or tea? YES." — triggers when Claude offers an X-or-Y choice instead of just doing the work |
 | `update-skills` | Reconcile two skill collections — backport from a source dir into a marketplace, with proprietary-reference scrubbing |
 | `verify-externally` | Prove a check works by watching it fail on a scratch copy, then send cold readers (one on a different model) over work someone else must act on |
-
-## Hooks
-
-The enforcement hooks that back these skills (no-bash, no-absolute-paths, force-plan-mode, auto-formatter, no-honest, no-idle-wait, and a SessionStart `discipline` directive) ship separately in the **`hooks`** plugin, so enforcement is opt-in. Install it with `/plugin install hooks@ronin-skills`. See [plugins/hooks/README.md](../hooks/README.md).
 
 ## Prerequisites
 
