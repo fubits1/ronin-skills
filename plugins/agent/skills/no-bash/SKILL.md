@@ -1,6 +1,6 @@
 ---
 name: no-bash
-description: "Use fff MCP / Grep / Read / Glob — never Bash grep/cat/find/head/tail/sed/awk/rg/wc — for file search and read. Use jq for JSON parsing/shaping (not node -e / python -c). A hook hard-blocks the banned Bash calls, and the dedicated tools return clean, cacheable, line-numbered results. Auto-invoke when searching, reading, or counting in files."
+description: "Use fff MCP / Grep / Read / Glob — never Bash grep/cat/find/head/tail/sed/awk/rg/wc — for file search and read. Use jq for JSON parsing/shaping (not node -e / python -c). The dedicated tools return clean, cacheable, line-numbered results. Auto-invoke when searching, reading, or counting in files."
 ---
 
 # Use Dedicated Tools, Not Bash
@@ -15,22 +15,22 @@ The reason is not permission clicks: Claude Code runs `grep`/`cat`/`head`/`tail`
 
 - Grep/Read return clean, paginated, line-numbered results instead of raw terminal dumps the model then re-parses.
 - Built-in tool approvals cache. Unique Bash content, especially `cat > file` heredocs, never caches, so a human re-reviews it on every run (the heaviest pattern in claude-code#19649).
-- The hook fires where the system prompt fails. The model ignores its own "don't use Bash for this" instruction ~40% of sessions, more after context compaction and in subagents. Anthropic closed that as not-planned (claude-code#39979), so enforcement has to live in a hook.
+- A hook fires where the system prompt fails. The model ignores its own "don't use Bash for this" instruction ~40% of sessions, more after context compaction and in subagents. Anthropic closed that as not-planned (claude-code#39979), so enforcement has to live in a hook.
 
-The `hooks` plugin (`hooks@ronin-skills`, optional install) ships the hook (`plugins/hooks/hooks/no-bash.mjs`) that hard-blocks the wrong Bash calls. This skill is the educational mapping and lives in `agent`; the hook is the enforcement and lives in `hooks`. Without the `hooks` plugin installed, this skill still guides; it just isn't enforced. Full rationale and sources: `plugins/hooks/hooks/no-bash.md`.
+This skill is the educational mapping, not the enforcement. Without a PreToolUse hook that blocks the wrong Bash calls, it still guides; it just isn't enforced.
 
 ## Tool Preference Order
 
 ### For file search / read
 
 1. **[fff](https://fff.dmtrkovalenko.dev/) MCP** — first choice for any file search or content grep inside a git-indexed directory. Frecency-ranked results (frequent/recent files first, dirty files boosted), git-aware, constraint-aware. See the root README's "Biased towards" list.
-2. **Built-in `Grep` / `Read` / `Glob`** — fallback when fff isn't installed or the search target lies outside the git tree. `Read` is present on every build. The `Grep` and `Glob` tools were removed on native macOS/Linux builds in Claude Code 2.1.117 (replaced by Bash `ugrep`/`bfs`, which return raw dumps this hook routes away from); on those builds fff is the structured search path. Windows and npm-installed builds keep `Grep`/`Glob`.
-3. **Bash** — only for the legitimate uses listed at the bottom of this skill. Search exception: a native build with fff down has no structured search left. Ask the user to set `NO_BASH_SEARCH_FALLBACK=1` (settings.json `env`); once set, plain `grep`/`find` pass.
+2. **Built-in `Grep` / `Read` / `Glob`** — fallback when fff isn't installed or the search target lies outside the git tree. `Read` is present on every build. The `Grep` and `Glob` tools were removed on native macOS/Linux builds of Claude Code (replaced by Bash `ugrep`/`bfs`, which return raw dumps this skill routes away from); on those builds fff is the structured search path. Windows and npm-installed builds keep `Grep`/`Glob`.
+3. **Bash** — only for the legitimate uses listed at the bottom of this skill. Search exception: a native build with fff down has no structured search left. Ask the user to allow plain `grep`/`find`; where a `no-bash` hook blocks them, `NO_BASH_SEARCH_FALLBACK=1` (settings.json `env`) lets them pass.
 
 ### For JSON parsing / shaping
 
 1. **`jq`** — first choice for any JSON work: reshaping API output, extracting fields, building hook input fixtures, constructing test payloads. Shorter than `node -e` / `python -c`, no quoting hell, no subprocess-bypass risk. (Add `Bash(jq:*)` to `permissions.allow` to skip the prompt.)
-2. **`node -e` / `python -c`** — fallback only when the logic needs language features jq lacks (complex control flow, regex flavors, library calls). NEVER for shelling out — hook blocks subprocess APIs. NEVER as a file reader either: an interpreter one-liner that loops over a file is a `grep`/`head` substitute, not a language feature.
+2. **`node -e` / `python -c`** — fallback only when the logic needs language features jq lacks (complex control flow, regex flavors, library calls). NEVER for shelling out through subprocess APIs. NEVER as a file reader either: an interpreter one-liner that loops over a file is a `grep`/`head` substitute, not a language feature.
 
 ## The Rule
 
@@ -92,7 +92,7 @@ No command chaining (`&&` / `\|\|` / `;`). Pipes only for allowed cases (e.g. in
 
 ## No Command Chaining
 
-Run one command per Bash call. The hook blocks any command that joins two commands with `&&`, `||`, or `;`, because chaining hides the later commands from per-command approval (a documented permission-bypass vector) and is the bash-one-liner reflex, not a need.
+Run one command per Bash call. Never join two commands with `&&`, `||`, or `;`, because chaining hides the later commands from per-command approval (a documented permission-bypass vector) and is the bash-one-liner reflex, not a need.
 
 - `pnpm build && pnpm test` is two calls: run `pnpm build`, then run `pnpm test`.
 - `cd dir && cmd` is unnecessary: the Bash working directory persists across calls, so `cd dir` once (or just use a relative path) and run `cmd` separately.
@@ -113,18 +113,18 @@ These are legitimate Bash uses — either they have no dedicated tool equivalent
 - **build/dev tools**: `mvn`, `npx`, `pnpx`, etc.
 - **Process management**: `lsof`, `kill`, `pkill`
 - **File mutations**: `mkdir`, `cp`, `git mv`
-- **In-place text edits**: `sed 's///'`, `sed -i 's///'` — the hook passes these deliberately (`perl -pi` does NOT; `perl` is banned). Prefer `Edit`; reach for `sed -i` when `Edit` would be worse, e.g. a formatter hook on `Write|Edit` would reflow the whole file and bury a one-line change
+- **In-place text edits**: `sed 's///'`, `sed -i 's///'` — allowed deliberately (`perl -pi` is NOT; `perl` is banned). Prefer `Edit`; reach for `sed -i` when `Edit` would be worse, e.g. a formatter hook on `Write|Edit` would reflow the whole file and bury a one-line change
 - **Environment**: `which`, `java -version`
 - **`jq`** — first-class JSON tool (see "For JSON parsing / shaping" above). Use it. (Add `Bash(jq:*)` to `permissions.allow` to skip the prompt.)
-- **`node -e` / `python -c`** — allowed only for in-process logic (math, control flow). NOT for shelling out to banned tools via Node's subprocess APIs or Python's subprocess module. The hook hard-blocks the shell-out case. For JSON, prefer `jq`.
+- **`node -e` / `python -c`** — allowed only for in-process logic (math, control flow). NOT for shelling out to banned tools via Node's subprocess APIs or Python's subprocess module. For JSON, prefer `jq`.
 - **Simple `ls`** — Bash `ls` is permitted for narrow, read-only directory listing, but fff MCP (`mcp__fff__find_files`) is preferred for searching/reading files.
 
-## When the hook blocks a command
+## When a hook blocks a command
 
-A `BLOCKED` line from this hook is a **deterministic environment rejection — NOT the user rejecting you.** The block message says so explicitly. Do not narrate it as "the user rejected my command"; the user did not act. Read the `reason=` field, switch to the dedicated tool, and never re-issue the same blocked command unchanged — it will fail identically.
+A `BLOCKED` line from a hook is a **deterministic environment rejection — NOT the user rejecting you.** Do not narrate it as "the user rejected my command"; the user did not act. Read the `reason=` field, switch to the dedicated tool, and never re-issue the same blocked command unchanged — it will fail identically.
 
-Switch to the dedicated tool (Grep / Read / Glob / fff / jq) — that is the fix. If the message names `Grep` or `Glob` and that tool is not in this session, it was removed on native macOS/Linux builds in 2.1.117; use fff (`mcp__fff__grep` / `mcp__fff__find_files`) or `Read` instead, and still do not fall back to Bash (sole exception: Tool Preference Order, item 3). Don't route around the block with `command`, an absolute path, `\grep`, `xargs`, `bash -c`, a node/python shell-out, or `perl` in any form — the hook catches those too. `perl` is banned outright (`reason=bash-perl`): a `perl -ne 'print if /pat/'` written after a `grep` block is the same reflex wearing a different binary. For in-place edits use `Edit`, or `sed -i 's///'` (macOS: `sed -i '' 's///'`) where a formatter hook would reflow the file. It also evaluates each segment of a compound command separately, so hiding a banned tool after `;` `&&` `||` `|` `&`, inside a subshell `(grep …)`, a brace group `{ grep …; }`, a process substitution `<(grep …)`, or a command substitution `$(grep …)` is blocked all the same. And it blocks gratuitous chaining (`&&`/`||`/`;` joining two commands) — run each as a separate Bash call. A bypass is a bug to fix in `plugins/hooks/hooks/no-bash.mjs`, not a loophole to exploit.
+Switch to the dedicated tool (Grep / Read / Glob / fff / jq) — that is the fix. If the message names `Grep` or `Glob` and that tool is not in this session, it was removed on native macOS/Linux builds; use fff (`mcp__fff__grep` / `mcp__fff__find_files`) or `Read` instead, and still do not fall back to Bash (sole exception: Tool Preference Order, item 3). Don't route around the block with `command`, an absolute path, `\grep`, `xargs`, `bash -c`, a node/python shell-out, or `perl` in any form — those are banned too. `perl` is banned outright: a `perl -ne 'print if /pat/'` written after a `grep` block is the same reflex wearing a different binary. For in-place edits use `Edit`, or `sed -i 's///'` (macOS: `sed -i '' 's///'`) where a formatter hook would reflow the file. The ban covers each segment of a compound command separately, so hiding a banned tool after `;` `&&` `||` `|` `&`, inside a subshell `(grep …)`, a brace group `{ grep …; }`, a process substitution `<(grep …)`, or a command substitution `$(grep …)` is banned all the same. So is gratuitous chaining (`&&`/`||`/`;` joining two commands) — run each as a separate Bash call. A bypass that a hook misses is a bug, not a loophole to exploit.
 
 ## git Commands (permission routing)
 
-Mutating git commands aren't auto-allowed and prompt every time (the hook blocks them too), so route around the prompt: `gh` for remote state (PRs, branches, CI); the `!` prefix for local reads (`! git log`, `! git fetch`) so the output lands in the conversation; `git mv` is a file mutation, so plain Bash is fine. (For git *safety* — what not to run — see `agent:git`.)
+Mutating git commands aren't auto-allowed and prompt every time, so route around the prompt: `gh` for remote state (PRs, branches, CI); the `!` prefix for local reads (`! git log`, `! git fetch`) so the output lands in the conversation; `git mv` is a file mutation, so plain Bash is fine. (For git *safety* — what not to run — see `agent:git`.)

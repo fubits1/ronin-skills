@@ -1,6 +1,6 @@
 # Releasing
 
-The marketplace ships as **one version**. Every plugin (`agent`, `hooks`) bumps in sync with the marketplace top-level version. One tag per release. One GitHub Release per release.
+The marketplace ships as **one version**. Every plugin bumps in sync with the marketplace top-level version. One tag per release. One GitHub Release per release.
 
 ## Quick start
 
@@ -49,7 +49,6 @@ Stop if any validation fails.
 # 2. validate marketplace + plugins
 claude plugin validate .
 claude plugin validate plugins/agent
-claude plugin validate plugins/hooks
 # 3. commit + tag + push (--follow-tags pushes annotated tags only)
 git commit -am "chore(release): v0.1.0"
 git tag -a v0.1.0 -m "v0.1.0"
@@ -60,17 +59,16 @@ git push --follow-tags origin main
 
 Semver, pre-1.0.
 
-- `0.MINOR.x` — breaking change in any skill rule, hook contract, or required dependency.
+- `0.MINOR.x` — breaking change in any skill rule or required dependency.
 - `0.x.PATCH` — additive or non-breaking change.
 - Promote to `1.0.0` when the marketplace is considered stable.
 
 ## Commit convention
 
-Conventional Commits. Scope is the plugin the change touches — `agent` (skills) or `hooks` (enforcement hooks):
+Conventional Commits. Scope is the plugin the change touches, `agent`:
 
 ```
 feat(agent): new self-check skill
-fix(hooks): no-bash hook handles xargs wrapper
 chore(release): v0.1.0
 docs: clarify install order
 ```

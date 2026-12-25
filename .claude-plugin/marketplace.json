@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "ronin-skills",
-  "description": "Claude Code plugin marketplace for framework-agnostic AI coding agent discipline: research, planning, self-checks, completion verification, git/CI/dev-server/pnpm/socket/no-bash/obey discipline (agent plugin), plus optional Bash-tool and workflow enforcement hooks (hooks plugin).",
+  "description": "Claude Code plugin marketplace for framework-agnostic AI coding agent discipline: research, planning, self-checks, completion verification, and git/CI/dev-server/pnpm/socket/no-bash/obey discipline.",
   "owner": {
     "name": "fubits1",
     "email": "contact@fubits.dev"
@@ -10,7 +10,7 @@
     {
       "name": "agent",
       "source": "./plugins/agent",
-      "description": "AI coding agent discipline: research, planning, self-checks, completion verification, git/CI workflow, package-manager and security rules. Skills only; install the hooks plugin for enforcement. Requires superpowers plugin.",
+      "description": "AI coding agent discipline: research, planning, self-checks, completion verification, git/CI workflow, package-manager and security rules. Skills only. Requires superpowers plugin.",
       "version": "0.11.1",
       "author": {
         "name": "fubits1"
@@ -26,28 +26,10 @@
         "git"
       ],
       "license": "MIT"
-    },
-    {
-      "name": "hooks",
-      "source": "./plugins/hooks",
-      "description": "Optional Bash-tool and workflow enforcement hooks for the agent plugin: no-bash, no-absolute-paths, force-plan-mode, auto-formatter, no-honest, no-idle-wait, no-tmp. Install to opt into enforcement. Requires agent@ronin-skills.",
-      "version": "0.11.1",
-      "author": {
-        "name": "fubits1"
-      },
-      "category": "workflow",
-      "keywords": [
-        "hooks",
-        "no-bash",
-        "no-honest",
-        "no-idle-wait",
-        "no-tmp",
-        "enforcement",
-        "bash",
-        "pretooluse"
-      ],
-      "license": "MIT"
     }
   ],
+  "renames": {
+    "hooks": null
+  },
   "version": "0.11.1"
 }
