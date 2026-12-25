@@ -19,6 +19,13 @@ Claude Code plugin marketplace for framework-agnostic AI coding agent discipline
 | --- | --- | --- |
 | [agent](plugins/agent/) | 17 skills | Research, planning, self-checks, completion verification, git/CI workflow, package-manager and security rules. Skills/guidance only, no global side effects. Requires the `superpowers` plugin. |
 
+> [!WARNING]
+> **Deprecated:** the `hooks` plugin is discontinued. From v0.12.0 on, this marketplace ships only `agent`, whose skills work without it. If you installed `hooks`, uninstall it:
+>
+> ```
+> /plugin uninstall hooks@ronin-skills
+> ```
+
 ## Installation
 
 ### 1. Add the marketplace
