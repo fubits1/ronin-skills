@@ -15,7 +15,7 @@ Part of the [ronin-skills](https://github.com/fubits1/ronin-skills) marketplace.
 | `plan` | Planning and problem-solving — research-first plans, systematic debugging, survival context for long tasks |
 | `done` | Final checklist — aim the check at the failure mode (not a proxy), verify in the settled state, browser verification, lint, full validation, flake detection, evidence-based reporting |
 | `asshole` | Never dismiss failures as "not my problem" when reporting test/build output |
-| `ci` | CI/CD workflow — validating GitHub Actions, Playwright in CI, CI-script entry points, full-log reading on failure |
+| `ci` | CI/CD workflow — validating GitHub Actions, Playwright in CI, CI-script entry points, full-log reading on failure, faster pipelines, random test failures, status reports |
 | `dev-server` | Background-process lifecycle — never start the user's server, kill cleanups, port safety |
 | `discipline` | Communication and scope discipline — interaction rules, rejection handling, scope-stays-fixed |
 | `git` | Git safety — `git mv` for renames, no `stash`, no destructive resets, no deletion of dirty files |

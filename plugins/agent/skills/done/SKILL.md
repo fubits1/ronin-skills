@@ -47,7 +47,7 @@ Complete every gate below, in order, before declaring done. Skipping a gate is h
 
 ## 6. Lint edited CI workflows
 
-- If any `.yml` workflow file was edited, run `pnpx node-actionlint <file>` to exit 0.
+- If any `.yml` workflow file was edited, run `mise exec arbitre@3 -- arbitre --profile correctness --shellcheck= --pyflakes=` to exit 0.
 
 ## 7. Report with proof
 
