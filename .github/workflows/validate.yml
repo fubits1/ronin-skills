@@ -64,3 +64,5 @@ jobs:
         run: node plugins/hooks/hooks/tests/conformance-hooks.mjs
       - name: no-honest Stop hook tests
         run: node plugins/hooks/hooks/tests/run-no-honest-tests.mjs
+      - name: heartbeat skill tests (monitor + skill-scoped hooks)
+        run: node --test "plugins/agent/skills/heartbeat/scripts/*.test.mjs"

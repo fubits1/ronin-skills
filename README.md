@@ -19,7 +19,7 @@ Two plugins. The skills (`agent`) and the enforcement hooks (`hooks`) install se
 
 | Plugin | Contents | What it does |
 | --- | --- | --- |
-| [agent](plugins/agent/) | 17 skills | Research, planning, self-checks, completion verification, git/CI workflow, package-manager and security rules. Skills/guidance only, no global side effects. Requires the `superpowers` plugin. |
+| [agent](plugins/agent/) | 18 skills | Research, planning, self-checks, completion verification, git/CI workflow, package-manager and security rules. Skills/guidance only, no global side effects. Requires the `superpowers` plugin. |
 | [hooks](plugins/hooks/) | 7 hooks | Optional enforcement: no-bash (route Bash file-read/search to dedicated tools), no-absolute-paths, force-plan-mode, auto-formatter, no-honest (stop the agent vouching with `honest` instead of showing evidence), no-idle-wait (keep working while background tasks run), no-tmp (no scratch files in the temp dir), plus a SessionStart `discipline` directive. Install to opt into enforcement. Requires `agent`. |
 
 ## Installation
@@ -160,7 +160,7 @@ If you don't install svelte-skills, the `agent` plugin still works fully — eve
 
 ## Context budget
 
-Claude Code budgets the skill listing at 1% of the model's context window; each entry's combined `description` + `when_to_use` text is capped at 1,536 chars (`skillListingMaxDescChars`). When the listing overflows, the least-invoked skills lose their descriptions first. This marketplace adds ~17 skill descriptions on top of whatever else is installed.
+Claude Code budgets the skill listing at 1% of the model's context window; each entry's combined `description` + `when_to_use` text is capped at 1,536 chars (`skillListingMaxDescChars`). When the listing overflows, the least-invoked skills lose their descriptions first. This marketplace adds ~18 skill descriptions on top of whatever else is installed.
 
 Run `/context` or `/doctor` to check the listing's size. Raise the budget with the `skillListingBudgetFraction` setting or `SLASH_COMMAND_TOOL_CHAR_BUDGET=<chars>`.
 

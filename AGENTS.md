@@ -42,6 +42,7 @@ node plugins/hooks/hooks/tests/bench-no-bash.mjs
 node plugins/hooks/hooks/tests/run-hook-tests.mjs
 node plugins/hooks/hooks/tests/conformance-hooks.mjs   # fail-open + protocol contract, all hooks
 node plugins/hooks/hooks/tests/run-no-honest-tests.mjs
+node --test "plugins/agent/skills/heartbeat/scripts/*.test.mjs"   # heartbeat skill: monitor + skill-scoped hooks
 
 node --check plugins/hooks/hooks/<edited>.mjs           # syntax
 pnpx oxlint .                                            # code-style (curly)
